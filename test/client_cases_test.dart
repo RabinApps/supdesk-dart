@@ -281,4 +281,29 @@ void main() {
       });
     }
   });
+
+  // Types such as [ThreadStatus] are strings at run time.
+  test('the value lists are the ones the API has', () {
+    final values = <String, List<Object?>>{
+      'PostStatus': PostStatus.values,
+      'SubmissionType': SubmissionType.values,
+      'ModerationStatus': ModerationStatus.values,
+      'ThreadStatus': ThreadStatus.values,
+      'ThreadPriority': ThreadPriority.values,
+      'MessageSender': MessageSender.values,
+      'EventType': ProjectEventType.values,
+      'WaitlistStatus': WaitlistStatus.values,
+      'BetaProgramStatus': BetaProgramStatus.values,
+      'BetaTesterStatus': BetaTesterStatus.values,
+      'ArticleStatus': ArticleStatus.values,
+      'ChangelogStatus': ChangelogStatus.values,
+      'ChangelogLocale': SupDeskLocale.changelogValues,
+      'Locale': SupDeskLocale.values,
+    };
+    expect(
+      values.map((name, list) => MapEntry(name, list.toSet())),
+      (cases['values'] as Json)
+          .map((name, list) => MapEntry(name, (list as List).toSet())),
+    );
+  });
 }
