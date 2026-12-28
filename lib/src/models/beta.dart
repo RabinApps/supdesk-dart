@@ -59,8 +59,7 @@ class BetaProgram {
   /// How testers install or enrol.
   final String accessInstructions;
 
-  /// Program lifecycle state. SupDesk documents no fixed set, so this stays a
-  /// plain string.
+  /// Program lifecycle state; compare it with [BetaProgramStatus].
   final String status;
 
   /// Whether anyone can sign up without an invitation.

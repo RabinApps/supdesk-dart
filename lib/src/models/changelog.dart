@@ -34,7 +34,7 @@ class ChangelogEntry {
   /// Markdown body.
   final String body;
 
-  /// Free-form labels such as `New`, `Improved`, `Fixed`.
+  /// `new`, `improved` or `fixed`.
   final List<String> labels;
 
   /// Language this entry is written in.

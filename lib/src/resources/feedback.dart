@@ -1,6 +1,7 @@
 import '../core/pagination.dart';
 import '../core/query.dart';
 import '../models/common.dart';
+import '../models/device.dart';
 import '../models/feedback.dart';
 import '../models/json.dart';
 import 'base.dart';
@@ -42,6 +43,7 @@ class FeedbackResource extends APIResource {
     String? body,
     String? name,
     SupDeskLocale? locale,
+    DeviceParams? device,
     CallOptions? options,
   }) =>
       requestObject(
@@ -54,7 +56,41 @@ class FeedbackResource extends APIResource {
           'body': body,
           'name': name,
           'locale': locale?.value,
+          'device': device?.toJson(),
         }),
+        options: options,
+      );
+
+  /// `PATCH /feedback/:id` — move it along the board, retitle it, or hide it.
+  ///
+  /// Send at least one field. An empty [body] clears it.
+  Future<Feedback> update(
+    String id, {
+    PostStatus? status,
+    String? title,
+    String? body,
+    bool? isPrivate,
+    CallOptions? options,
+  }) =>
+      requestObject(
+        'PATCH',
+        '/feedback/${encodePathSegment(id)}',
+        Feedback.fromJson,
+        body: pruneNulls({
+          'status': status?.value,
+          'title': title,
+          'body': body,
+          'is_private': isPrivate,
+        }),
+        options: options,
+      );
+
+  /// `DELETE /feedback/:id` — permanent, with its votes and comments.
+  ///
+  /// Needs a key with the `admin` scope.
+  Future<void> delete(String id, {CallOptions? options}) => requestEmpty(
+        'DELETE',
+        '/feedback/${encodePathSegment(id)}',
         options: options,
       );
 }

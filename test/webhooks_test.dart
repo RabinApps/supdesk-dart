@@ -283,6 +283,89 @@ void main() {
     });
   });
 
+  group('V2 signatures', () {
+    String stamp([int offset = 0]) =>
+        '${DateTime.now().millisecondsSinceEpoch ~/ 1000 + offset}';
+    String sign(String timestamp) =>
+        computeWebhookSignature('$timestamp.$payload', secret);
+    bool verify(String signature, String timestamp, {String key = secret}) =>
+        verifyWebhookSignatureV2(
+          payload: payload,
+          signature: signature,
+          timestamp: timestamp,
+          secret: key,
+        );
+
+    test('accept a fresh delivery signed over timestamp and body', () {
+      final timestamp = stamp();
+
+      expect(verify(sign(timestamp), timestamp), isTrue);
+      expect(verify(sign(timestamp), timestamp, key: 'other'), isFalse);
+      expect(
+        verifyWebhookSignatureV2(
+          payload: utf8.encode(payload),
+          signature: sign(timestamp),
+          timestamp: timestamp,
+          secret: secret,
+        ),
+        isTrue,
+      );
+    });
+
+    test('reject a stale, future, malformed or altered timestamp', () {
+      for (final timestamp in [stamp(-310), stamp(310), '', '1e9', '9' * 40]) {
+        expect(verify(sign(timestamp), timestamp), isFalse, reason: timestamp);
+      }
+      expect(verify(sign(stamp(-100)), stamp()), isFalse);
+    });
+
+    test('honour a custom tolerance', () {
+      final timestamp = stamp(-500);
+
+      expect(
+        verifyWebhookSignatureV2(
+          payload: payload,
+          signature: sign(timestamp),
+          timestamp: timestamp,
+          secret: secret,
+          tolerance: const Duration(minutes: 10),
+        ),
+        isTrue,
+      );
+    });
+
+    test('are read from headers, whatever their case', () {
+      final timestamp = stamp();
+      final headers = {
+        supDeskSignatureV2Header.toLowerCase(): sign(timestamp),
+        supDeskTimestampHeader: timestamp,
+      };
+
+      expect(
+        constructEventV2FromHeaders(
+          payload: payload,
+          headers: headers,
+          secret: secret,
+        ).projectId,
+        'proj_1',
+      );
+      expect(
+        Webhooks(secret)
+            .constructEventV2FromHeaders(payload, headers)
+            .projectId,
+        'proj_1',
+      );
+      expect(
+        () => constructEventV2FromHeaders(
+          payload: payload,
+          headers: const {},
+          secret: secret,
+        ),
+        throwsA(isA<SupDeskSignatureVerificationException>()),
+      );
+    });
+  });
+
   group('Webhooks', () {
     test('binds one secret to every helper', () {
       final webhooks = Webhooks(secret);
@@ -310,7 +393,7 @@ void main() {
   });
 
   test('every documented event type is exposed', () {
-    expect(SupDeskWebhookEventType.values, hasLength(16));
+    expect(SupDeskWebhookEventType.values, hasLength(17));
     expect(
       SupDeskWebhookEventType.values.map((type) => type.value),
       containsAll([
@@ -318,6 +401,7 @@ void main() {
         'post.updated',
         'post.deleted',
         'post.status_changed',
+        'post.merged',
         'comment.created',
         'comment.updated',
         'comment.deleted',

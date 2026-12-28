@@ -531,6 +531,266 @@ void main() {
     );
   });
 
+  group('submissions editing', () {
+    endpoint(
+      'update',
+      call: (client) => client.submissions.update(
+        'sub_1',
+        status: PostStatus.done,
+        body: '',
+        isPrivate: false,
+      ),
+      method: 'PATCH',
+      path: '/submissions/sub_1',
+      body: {'status': 'done', 'body': '', 'is_private': false},
+    );
+
+    endpoint(
+      'delete',
+      call: (client) => client.submissions.delete('sub_1'),
+      method: 'DELETE',
+      path: '/submissions/sub_1',
+      response: noContent,
+    );
+
+    endpoint(
+      'create with a device',
+      call: (client) => client.submissions.create(
+        type: SubmissionType.bug,
+        title: 'T',
+        email: 'a@b.c',
+        device: const DeviceParams(os: 'iOS'),
+      ),
+      method: 'POST',
+      path: '/submissions',
+      body: {
+        'type': 'bug',
+        'title': 'T',
+        'email': 'a@b.c',
+        'device': {'os': 'iOS'},
+      },
+    );
+  });
+
+  group('feedback editing', () {
+    endpoint(
+      'update',
+      call: (client) => client.feedback.update(
+        'fb_1',
+        status: PostStatus.done,
+        body: '',
+        isPrivate: false,
+      ),
+      method: 'PATCH',
+      path: '/feedback/fb_1',
+      body: {'status': 'done', 'body': '', 'is_private': false},
+    );
+
+    endpoint(
+      'delete',
+      call: (client) => client.feedback.delete('fb_1'),
+      method: 'DELETE',
+      path: '/feedback/fb_1',
+      response: noContent,
+    );
+
+    endpoint(
+      'create with a device',
+      call: (client) => client.feedback.create(
+        title: 'T',
+        email: 'a@b.c',
+        device: const DeviceParams(os: 'iOS'),
+      ),
+      method: 'POST',
+      path: '/feedback',
+      body: {
+        'title': 'T',
+        'email': 'a@b.c',
+        'device': {'os': 'iOS'},
+      },
+    );
+  });
+
+  group('working a queue', () {
+    endpoint(
+      'list filters',
+      call: (client) => client.messages.list(
+        priority: ThreadPriority.high,
+        claimed: false,
+        externalId: 'crm-42',
+        updatedAfter: DateTime.utc(2026, 7),
+        sort: ThreadSort.updatedAt,
+        order: SortOrder.ascending,
+      ),
+      method: 'GET',
+      path: '/messages',
+      query:
+          'priority=high&claimed=false&external_id=crm-42&updated_after=2026-07-01T00%3A00%3A00.000Z&sort=updated_at&order=asc',
+      response: emptyPage,
+    );
+
+    endpoint(
+      'create for a customer',
+      call: (client) => client.messages.create(
+        email: 'a@b.c',
+        body: 'Help',
+        sender: MessageSender.endUser,
+        priority: ThreadPriority.urgent,
+        externalId: 'crm-42',
+        notify: false,
+      ),
+      method: 'POST',
+      path: '/messages',
+      body: {
+        'email': 'a@b.c',
+        'body': 'Help',
+        'sender': 'end_user',
+        'priority': 'urgent',
+        'external_id': 'crm-42',
+        'notify': false,
+      },
+    );
+
+    endpoint(
+      'update',
+      call: (client) => client.messages.update(
+        'th_1',
+        status: ThreadStatus.wontFix,
+        priority: ThreadPriority.low,
+      ),
+      method: 'PATCH',
+      path: '/messages/th_1',
+      body: {'status': 'wont_fix', 'priority': 'low'},
+    );
+
+    endpoint(
+      'add a message without notifying',
+      call: (client) => client.messages.addMessage(
+        'th_1',
+        body: 'On it',
+        notify: false,
+      ),
+      method: 'POST',
+      path: '/messages/th_1/messages',
+      body: {'body': 'On it', 'notify': false},
+    );
+
+    endpoint(
+      'claim',
+      call: (client) => client.messages.claim('th_1'),
+      method: 'POST',
+      path: '/messages/th_1/claim',
+      body: <String, Object?>{},
+    );
+
+    endpoint(
+      'release by force',
+      call: (client) => client.messages.release('th_1', force: true),
+      method: 'POST',
+      path: '/messages/th_1/release',
+      body: {'force': true},
+    );
+
+    endpoint(
+      'handoff',
+      call: (client) => client.messages.handoff(
+        'th_1',
+        note: 'Charged twice',
+        to: 'billing',
+      ),
+      method: 'POST',
+      path: '/messages/th_1/handoff',
+      body: {'note': 'Charged twice', 'to': 'billing'},
+    );
+
+    endpoint(
+      'list notes',
+      call: (client) => client.messages.listNotes(
+        'th_1',
+        limit: 200,
+        cursor: 'abc',
+      ),
+      method: 'GET',
+      path: '/messages/th_1/notes',
+      query: 'limit=200&cursor=abc',
+      response: emptyPage,
+    );
+
+    endpoint(
+      'add a note',
+      call: (client) => client.messages.addNote('th_1', body: 'Checked'),
+      method: 'POST',
+      path: '/messages/th_1/notes',
+      body: {'body': 'Checked'},
+    );
+  });
+
+  group('customers', () {
+    endpoint(
+      'list',
+      call: (client) => client.customers.list(q: 'jamie', limit: 5),
+      method: 'GET',
+      path: '/customers',
+      query: 'q=jamie&limit=5',
+      response: emptyPage,
+    );
+
+    endpoint(
+      'get',
+      call: (client) => client.customers.get('cus_1'),
+      method: 'GET',
+      path: '/customers/cus_1',
+    );
+
+    endpoint(
+      'create',
+      call: (client) => client.customers.create(email: 'a@b.c', name: 'Jamie'),
+      method: 'POST',
+      path: '/customers',
+      body: {'email': 'a@b.c', 'name': 'Jamie'},
+    );
+
+    endpoint(
+      'link',
+      call: (client) =>
+          client.customers.update('cus_1', primaryCustomerId: 'cus_2'),
+      method: 'PATCH',
+      path: '/customers/cus_1',
+      body: {'primary_customer_id': 'cus_2'},
+    );
+
+    endpoint(
+      'unlink',
+      call: (client) => client.customers.unlink('cus_1'),
+      method: 'PATCH',
+      path: '/customers/cus_1',
+      body: {'primary_customer_id': null},
+    );
+
+    endpoint(
+      'delete',
+      call: (client) => client.customers.delete('cus_1'),
+      method: 'DELETE',
+      path: '/customers/cus_1',
+      response: noContent,
+    );
+  });
+
+  group('events', () {
+    endpoint(
+      'list',
+      call: (client) => client.events.list(
+        after: 1280,
+        type: ProjectEventType.threadReopened,
+        limit: 100,
+      ),
+      method: 'GET',
+      path: '/events',
+      query: 'after=1280&type=thread.reopened&limit=100',
+      response: emptyPage,
+    );
+  });
+
   group('ids are escaped', () {
     endpoint(
       'a hostile id cannot rewrite the route',
@@ -557,6 +817,37 @@ void main() {
       expect(adapter.calls.single.header('x-trace'), 'abc');
     });
 
+    test('send ifMatch as a header, keeping the others', () async {
+      final adapter = MockAdapter([
+        MockResponse(json: {'data': <String, Object?>{}}),
+      ]);
+
+      await clientWith(adapter).messages.update(
+            'th_1',
+            status: ThreadStatus.closed,
+            ifMatch: DateTime.parse('2026-03-01T10:00:00.123456+00:00'),
+            options: const CallOptions(headers: {'X-Trace': 'abc'}),
+          );
+
+      final request = adapter.calls.single;
+      // Microseconds matter: the API compares the value exactly.
+      expect(request.header('if-match'), '2026-03-01T10:00:00.123456Z');
+      expect(request.header('x-trace'), 'abc');
+    });
+
+    test('carry an idempotency key', () async {
+      final adapter = MockAdapter([
+        MockResponse(json: {'data': <String, Object?>{}}),
+      ]);
+
+      await clientWith(adapter).customers.create(
+            email: 'a@b.c',
+            options: const CallOptions(idempotencyKey: 'job-1'),
+          );
+
+      expect(adapter.calls.single.header('idempotency-key'), 'job-1');
+    });
+
     test('carry a cancel token', () {
       final adapter = MockAdapter([
         MockResponse(json: {'data': <String, Object?>{}}),
@@ -569,6 +860,72 @@ void main() {
             .get('art_1', options: CallOptions(cancelToken: token)),
         throwsA(isA<DioException>()),
       );
+    });
+  });
+
+  group('lists with a cursor', () {
+    test('notes and events keep the cursor that sits beside data', () async {
+      final adapter = MockAdapter([
+        const MockResponse(
+          json: {
+            'data': [
+              {'id': 'note_1', 'body': 'hi'},
+            ],
+            'next_cursor': 'older',
+          },
+        ),
+        const MockResponse(
+          json: {
+            'data': [
+              {'id': 7, 'type': 'post.updated', 'resource_id': 'sub_1'},
+            ],
+            'pagination': {'limit': 25, 'has_more': true, 'next_cursor': 7},
+          },
+        ),
+      ]);
+      final client = clientWith(adapter);
+
+      final notes = await client.messages.listNotes('th_1');
+      expect(notes.data.single.body, 'hi');
+      expect(notes.nextCursor, 'older');
+
+      final events = await client.events.list();
+      expect(events.data.single.id, 7);
+      expect(events.data.single.type, ProjectEventType.postUpdated);
+      expect(events.data.single.toString(), contains('sub_1'));
+      expect(events.limit, 25);
+      expect(events.hasMore, isTrue);
+      expect(events.nextCursor, 7);
+    });
+
+    test('a response without a list is an error, not an empty page', () {
+      final adapter = MockAdapter([
+        const MockResponse(json: {'data': null}),
+      ]);
+
+      expect(
+        clientWith(adapter).events.list(),
+        throwsA(isA<SupDeskApiException>()),
+      );
+    });
+
+    test('a handoff returns the thread and the note', () async {
+      final adapter = MockAdapter([
+        const MockResponse(
+          json: {
+            'data': {
+              'thread': {'id': 'th_1'},
+              'note': {'id': 'note_1'},
+            },
+          },
+        ),
+      ]);
+
+      final result =
+          await clientWith(adapter).messages.handoff('th_1', note: 'x');
+
+      expect(result.thread.id, 'th_1');
+      expect(result.note.id, 'note_1');
     });
   });
 

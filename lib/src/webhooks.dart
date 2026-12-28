@@ -10,6 +10,18 @@ import 'models/waitlist.dart';
 /// The header SupDesk signs every webhook delivery with.
 const String supDeskSignatureHeader = 'X-SupDesk-Signature';
 
+/// The header that signs the delivery timestamp as well as the body.
+const String supDeskSignatureV2Header = 'X-SupDesk-Signature-V2';
+
+/// The header saying when the delivery was sent, in Unix seconds.
+const String supDeskTimestampHeader = 'X-SupDesk-Timestamp';
+
+/// The header carrying the same value as [SupDeskWebhookEvent.id].
+const String supDeskEventIdHeader = 'X-SupDesk-Event-Id';
+
+/// How long a V2 delivery stays valid.
+const Duration defaultWebhookTolerance = Duration(minutes: 5);
+
 /// Every event type SupDesk documents.
 ///
 /// An extension type over [String], so a type added server-side arrives as
@@ -30,6 +42,10 @@ extension type const SupDeskWebhookEventType(String value) {
   /// A post moved between workflow statuses.
   static const SupDeskWebhookEventType postStatusChanged =
       SupDeskWebhookEventType('post.status_changed');
+
+  /// A post was merged into another.
+  static const SupDeskWebhookEventType postMerged =
+      SupDeskWebhookEventType('post.merged');
 
   /// A comment was added to a post.
   static const SupDeskWebhookEventType commentCreated =
@@ -85,6 +101,7 @@ extension type const SupDeskWebhookEventType(String value) {
     postUpdated,
     postDeleted,
     postStatusChanged,
+    postMerged,
     commentCreated,
     commentUpdated,
     commentDeleted,
@@ -112,6 +129,7 @@ class SupDeskWebhookEvent {
     required this.projectId,
     required this.data,
     this.timestamp,
+    this.id = '',
   });
 
   /// Reads a webhook envelope.
@@ -121,6 +139,7 @@ class SupDeskWebhookEvent {
         projectId: stringOrEmpty(json['project_id']),
         data: objectOrNull(json['data']) ?? const {},
         timestamp: dateTimeOrNull(json['timestamp']),
+        id: stringOrEmpty(json['id']),
       );
 
   /// What happened.
@@ -134,6 +153,9 @@ class SupDeskWebhookEvent {
 
   /// When SupDesk emitted the event.
   final DateTime? timestamp;
+
+  /// The same on every retry of a delivery, so use it to drop duplicates.
+  final String id;
 
   /// Decodes [data] as a waitlist signup.
   ///
@@ -206,6 +228,10 @@ SupDeskWebhookEvent _constructEvent(
     );
   }
 
+  return _parseEvent(payload);
+}
+
+SupDeskWebhookEvent _parseEvent(Object payload) {
   final text = payload is String
       ? payload
       : utf8.decode(_toBytes(payload), allowMalformed: true);
@@ -247,6 +273,59 @@ SupDeskWebhookEvent constructEventFromHeaders({
 }) =>
     _constructEvent(payload, _findSignatureHeader(headers) ?? '', secret);
 
+/// Verifies a V2 signature, which also covers the delivery timestamp.
+///
+/// Prefer this over [verifyWebhookSignature]: the original signature covers only
+/// the body, so a captured delivery stays valid forever. Returns `false` for a
+/// bad signature or a [timestamp] further than [tolerance] from now.
+bool verifyWebhookSignatureV2({
+  required Object payload,
+  required String signature,
+  required String timestamp,
+  required String secret,
+  Duration tolerance = defaultWebhookTolerance,
+}) {
+  if (!_timestampPattern.hasMatch(timestamp)) return false;
+
+  final now = DateTime.now().millisecondsSinceEpoch / 1000;
+  if ((now - int.parse(timestamp)).abs() > tolerance.inSeconds) return false;
+
+  return verifyWebhookSignature(
+    payload: [...utf8.encode('$timestamp.'), ..._toBytes(payload)],
+    signature: signature,
+    secret: secret,
+  );
+}
+
+/// Verifies the V2 signature and timestamp in [headers] and parses the event.
+///
+/// Header lookup is case-insensitive. Throws a
+/// [SupDeskSignatureVerificationException] if a header is missing, the signature
+/// does not match, or the delivery is older than [tolerance].
+SupDeskWebhookEvent constructEventV2FromHeaders({
+  required Object payload,
+  required Map<String, String> headers,
+  required String secret,
+  Duration tolerance = defaultWebhookTolerance,
+}) {
+  final verified = verifyWebhookSignatureV2(
+    payload: payload,
+    signature: _findHeader(headers, supDeskSignatureV2Header) ?? '',
+    timestamp: _findHeader(headers, supDeskTimestampHeader) ?? '',
+    secret: secret,
+    tolerance: tolerance,
+  );
+
+  if (!verified) {
+    throw const SupDeskSignatureVerificationException(
+      'Webhook V2 signature does not match the payload and timestamp, or the '
+      'delivery is too old. Make sure you are passing the raw request body.',
+    );
+  }
+
+  return _parseEvent(payload);
+}
+
 /// A signing secret bound to the webhook helpers, for callers who prefer an
 /// object to a bag of functions.
 class Webhooks {
@@ -280,9 +359,28 @@ class Webhooks {
   ) =>
       _constructEvent(payload, _findSignatureHeader(headers) ?? '', secret);
 
+  /// Verifies and parses a delivery by the V2 signature in [headers], which
+  /// rejects replays.
+  SupDeskWebhookEvent constructEventV2FromHeaders(
+    Object payload,
+    Map<String, String> headers, {
+    Duration tolerance = defaultWebhookTolerance,
+  }) =>
+      _constructEventV2(
+        payload: payload,
+        headers: headers,
+        secret: secret,
+        tolerance: tolerance,
+      );
+
   /// Signs [payload], for building fixtures.
   String sign(Object payload) => computeWebhookSignature(payload, secret);
 }
+
+// Inside [Webhooks] the bare name resolves to the method.
+const _constructEventV2 = constructEventV2FromHeaders;
+
+final RegExp _timestampPattern = RegExp(r'^[0-9]{1,15}$');
 
 final RegExp _signaturePattern = RegExp(r'^sha256=([0-9a-f]+)$');
 
@@ -291,8 +389,11 @@ String? _parseSignatureHeader(String signature) {
   return match?.group(1);
 }
 
-String? _findSignatureHeader(Map<String, String> headers) {
-  final wanted = supDeskSignatureHeader.toLowerCase();
+String? _findSignatureHeader(Map<String, String> headers) =>
+    _findHeader(headers, supDeskSignatureHeader);
+
+String? _findHeader(Map<String, String> headers, String name) {
+  final wanted = name.toLowerCase();
   for (final entry in headers.entries) {
     if (entry.key.toLowerCase() == wanted) return entry.value;
   }

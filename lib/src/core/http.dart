@@ -14,8 +14,8 @@ const String defaultBaseUrl = 'https://api.supdesk.app/v1';
 /// Per-request deadline applied when the caller sets none.
 const Duration defaultTimeout = Duration(seconds: 30);
 
-/// SupDesk documents a 1 MB maximum request size.
-const int maxRequestBytes = 1048576;
+/// SupDesk's 1 MB maximum request size: decimal, not 1 MiB.
+const int maxRequestBytes = 1000000;
 
 /// The only class in the library that talks to `package:dio`.
 ///
@@ -78,6 +78,9 @@ class SupDeskHttpClient {
 
   /// Issues a request, retrying per the policy in `retry.dart`, and returns the
   /// decoded JSON body (`null` for `204 No Content`).
+  ///
+  /// [idempotencyKey] is sent as `Idempotency-Key`, and makes a failed `POST`
+  /// eligible for retry.
   Future<Object?> request({
     required String method,
     required String path,
@@ -86,10 +89,15 @@ class SupDeskHttpClient {
     Map<String, String>? headers,
     Duration? timeout,
     CancelToken? cancelToken,
+    String? idempotencyKey,
   }) async {
     final url = joinUrl(baseUrl, path) + buildQueryString(query);
     final payload = body == null ? null : _encodeBody(body);
-    final requestHeaders = _buildHeaders(headers, hasBody: payload != null);
+    final requestHeaders = _buildHeaders(
+      headers,
+      idempotencyKey: idempotencyKey,
+      hasBody: payload != null,
+    );
 
     var attempt = 0;
 
@@ -109,7 +117,9 @@ class SupDeskHttpClient {
           method: method,
           attempt: attempt,
           maxRetries: maxRetries,
-          retryUnsafeMethods: retryUnsafeMethods,
+          // With a key the server replays the first response instead of
+          // repeating the write, so the POST is safe to send again.
+          retryUnsafeMethods: retryUnsafeMethods || idempotencyKey != null,
         );
 
         if (!retryable) rethrow;
@@ -229,6 +239,7 @@ class SupDeskHttpClient {
 
   Map<String, String> _buildHeaders(
     Map<String, String>? perCall, {
+    required String? idempotencyKey,
     required bool hasBody,
   }) {
     final headers = <String, String>{
@@ -238,6 +249,7 @@ class SupDeskHttpClient {
       ..._lowercaseKeys(perCall ?? const {}),
     };
 
+    if (idempotencyKey != null) headers['idempotency-key'] = idempotencyKey;
     if (hasBody) headers['content-type'] = 'application/json';
 
     // Last, so neither default nor per-call headers can replace it.

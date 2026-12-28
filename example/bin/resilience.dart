@@ -38,10 +38,9 @@ Future<void> main() async {
     timeout: const Duration(seconds: 10),
     // Retries after the first attempt. 0 disables retrying entirely.
     maxRetries: 3,
-    // Off by default, and worth leaving off: SupDesk has no idempotency key,
-    // and a replayed `submissions.create` would file the user's ticket twice
-    // and charge your quota twice. Turn it on only for a workload where a
-    // duplicate is cheaper than a dropped write.
+    // Off by default, and worth leaving off: a replayed `submissions.create`
+    // would file the user's ticket twice and charge your quota twice. To make
+    // one POST safe to retry, pass `CallOptions(idempotencyKey: …)` instead.
     retryUnsafeMethods: false,
     defaultHeaders: {'x-app': 'billing-worker'},
   );
