@@ -333,6 +333,15 @@ Lower-level helpers: `verifyWebhookSignature(...)` returns a bool,
 `constructEvent(...)` throws on mismatch, and `computeWebhookSignature(...)`
 builds fixtures. Comparison is constant-time.
 
+## Post-quantum TLS
+
+Connections to SupDesk can use hybrid post-quantum key exchange (X25519 with ML-KEM-768) in
+TLS 1.3. There is nothing to configure: it is negotiated when your runtime supports it, and
+older runtimes fall back to classical key exchange and keep working.
+
+Dart 3.14.5 is known to negotiate it with the default `dart:io` client. Earlier versions have
+not been checked. The package itself still supports Dart 3.5+.
+
 ## Examples
 
 [`example/`](example) is a runnable package of its own:
