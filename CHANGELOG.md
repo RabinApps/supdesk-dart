@@ -1,3 +1,38 @@
+## 0.3.0
+
+### Breaking
+
+- `messages.update` returns `Thread`, not `ThreadWithMessages`. The API never sent
+  `messages` in that response, so the list was always empty.
+- `maxRequestBytes` is 1,000,000, the limit the API enforces, not 1,048,576.
+
+### Added
+
+- `customers`: `list`, `get`, `create`, `update` (including linking), `unlink` and `delete`.
+- `events.list`, the project's change feed.
+- `submissions` and `feedback`: `update`, `delete`, `device` on create and `deviceContext` on
+  the post.
+- `messages`: `claim`, `release`, `handoff`, `listNotes` and `addNote`.
+- `messages.list` filters `priority`, `claimed`, `externalId`, `updatedAfter`, `sort` and
+  `order`; `sender`, `priority`, `externalId` and `notify` on `messages.create`; `priority` on
+  `messages.update`; `notify` on `messages.addMessage`.
+- `ThreadStatus.wontFix`, and `priority`, `moderationStatus`, `externalId`, `claimedByKeyId`,
+  `claimedAt` and `updatedAt` on `Thread`, `agentName` on `Message`.
+- `CallOptions.idempotencyKey`, which also makes a failed `POST` safe to retry, and `ifMatch`
+  on `messages.update`.
+- `ForbiddenException` is back after its removal in 0.2.0: the API returns the `forbidden`
+  code when a key lacks a scope. Also `ConflictException`, `PreconditionFailedException` and
+  `SupDeskApiException.details`.
+- Webhooks: `event.id`, the `post.merged` event, and `verifyWebhookSignatureV2` and
+  `constructEventV2FromHeaders`, which reject replayed deliveries.
+- `SupDeskLocale.changelogValues`, the 26 languages a changelog entry accepts,
+  `BetaProgramStatus`, and `BetaTesterStatus.declined` and `.revoked`.
+
+### Fixed
+
+- The docs for changelog labels. The API accepts only `new`, `improved` and `fixed`, in
+  lowercase, and silently drops anything else.
+
 ## 0.2.0
 
 ### Removed

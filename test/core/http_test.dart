@@ -108,6 +108,26 @@ void main() {
     });
   });
 
+  test('an idempotency key makes a POST retryable', () async {
+    final adapter = MockAdapter([
+      const MockResponse(status: 503),
+      const MockResponse(json: {'data': <String, Object?>{}}),
+    ]);
+
+    await httpClientWith(adapter, sleeps: []).request(
+      method: 'POST',
+      path: '/messages',
+      body: {'email': 'a@b.c'},
+      idempotencyKey: 'job-1',
+    );
+
+    expect(adapter.calls, hasLength(2));
+    for (final call in adapter.calls) {
+      expect(call.header('idempotency-key'), 'job-1');
+      expect(call.json, {'email': 'a@b.c'});
+    }
+  });
+
   group('response parsing', () {
     test('returns null for 204', () async {
       final adapter = MockAdapter([const MockResponse(status: 204)]);

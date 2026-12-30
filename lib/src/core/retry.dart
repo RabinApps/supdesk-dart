@@ -28,9 +28,9 @@ const Set<String> _safeMethods = {
 /// 1. A 429 `limit_reached` is never retried. It means the monthly submission
 ///    quota is gone, which no amount of backoff will fix.
 /// 2. A failed `POST` is not replayed on a connection error or 5xx unless the
-///    caller opts in via [retryUnsafeMethods]. SupDesk documents no idempotency
-///    key, and both `POST /submissions` and `POST /feedback` are metered against
-///    the monthly quota — a request that failed *after* the server accepted it
+///    caller opts in via [retryUnsafeMethods] or the request carries an
+///    idempotency key. Both `POST /submissions` and `POST /feedback` are metered
+///    against the monthly quota — a request that failed *after* the server accepted it
 ///    would be double-charged and would file the end user's ticket twice. A 429
 ///    `rate_limited` is different: the server is explicitly saying it did not
 ///    process the request, so replaying it is safe for any method.
@@ -66,8 +66,8 @@ bool shouldRetry({
 /// Parses a `Retry-After` header, which may be either a delay in seconds or an
 /// HTTP-date.
 ///
-/// SupDesk does not document sending one, but honouring it costs nothing and
-/// behaves correctly behind a proxy or CDN that does. Returns `null` for
+/// SupDesk sends seconds with every `rate_limited` response; a proxy or CDN in
+/// front of it may send either form. Returns `null` for
 /// anything unparseable or nonsensical.
 Duration? parseRetryAfter(String? header, {DateTime? now}) {
   if (header == null) return null;

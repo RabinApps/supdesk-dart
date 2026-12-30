@@ -1,4 +1,5 @@
 import 'common.dart';
+import 'device.dart';
 import 'json.dart';
 
 /// General product feedback, separate from bug and feature submissions.
@@ -13,6 +14,7 @@ class Feedback {
     this.isPrivate = false,
     this.moderationStatus = const ModerationStatus(''),
     this.createdAt,
+    this.deviceContext,
   });
 
   /// Reads the `data` object of a feedback response.
@@ -27,6 +29,7 @@ class Feedback {
           stringOrEmpty(json['moderation_status']),
         ),
         createdAt: dateTimeOrNull(json['created_at']),
+        deviceContext: DeviceContext.fromJsonOrNull(json['device_context']),
       );
 
   /// Server-assigned identifier.
@@ -60,6 +63,9 @@ class Feedback {
   /// When it was filed. `null` if the API omitted or malformed the field.
   final DateTime? createdAt;
 
+  /// The end user's device, when it is known.
+  final DeviceContext? deviceContext;
+
   /// The wire representation.
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -70,6 +76,7 @@ class Feedback {
         'is_private': isPrivate,
         'moderation_status': moderationStatus.value,
         'created_at': createdAt?.toIso8601String(),
+        'device_context': deviceContext?.toJson(),
       };
 
   @override
@@ -86,7 +93,8 @@ class Feedback {
       other.status == status &&
       other.isPrivate == isPrivate &&
       other.moderationStatus == moderationStatus &&
-      other.createdAt == createdAt;
+      other.createdAt == createdAt &&
+      other.deviceContext == deviceContext;
 
   @override
   int get hashCode => Object.hash(
@@ -98,5 +106,6 @@ class Feedback {
         isPrivate,
         moderationStatus,
         createdAt,
+        deviceContext,
       );
 }

@@ -21,7 +21,10 @@ void main() {
     final cases = <String, Type>{
       SupDeskErrorCode.invalidRequest: InvalidRequestException,
       SupDeskErrorCode.unauthorized: UnauthorizedException,
+      SupDeskErrorCode.forbidden: ForbiddenException,
       SupDeskErrorCode.notFound: NotFoundException,
+      SupDeskErrorCode.conflict: ConflictException,
+      SupDeskErrorCode.preconditionFailed: PreconditionFailedException,
       SupDeskErrorCode.rateLimited: RateLimitedException,
       SupDeskErrorCode.limitReached: LimitReachedException,
       SupDeskErrorCode.internalError: InternalServerException,
@@ -46,6 +49,29 @@ void main() {
     });
   });
 
+  group('details', () {
+    test('lists every invalid field, dropping malformed entries', () {
+      final error = build(
+        body: {
+          'error': {
+            'details': [
+              {'field': 'note', 'message': 'required'},
+              null,
+              {'field': 1},
+            ],
+          },
+        },
+      );
+
+      expect(error.details.single.toString(), 'note: required');
+    });
+
+    test('is empty without any', () {
+      expect(build().details, isEmpty);
+      expect(build(body: 'gateway error').details, isEmpty);
+    });
+  });
+
   group('createApiException falls back to status', () {
     test('maps documented statuses', () {
       expect(build(statusCode: 400), isA<InvalidRequestException>());
@@ -54,9 +80,8 @@ void main() {
     });
 
     test('leaves a 403 as the base class', () {
-      // SupDesk removed `forbidden` when write access reached every plan, so a
-      // 403 now only arrives from something in front of the API — a proxy, a
-      // WAF — and is given no meaning the API does not define.
+      // Only the `forbidden` code means a missing key scope. A 403 without it
+      // comes from something in front of the API, such as a proxy or a WAF.
       final error = build(statusCode: 403);
 
       expect(error.runtimeType, SupDeskApiException);

@@ -63,6 +63,9 @@ extension type const ModerationStatus(String value) {
 
 /// Languages SupDesk accepts for end-user notification emails and content.
 ///
+/// A changelog entry can be written in more languages than notification emails
+/// are sent in: [values] works everywhere, [changelogValues] only there.
+///
 /// Named `SupDeskLocale` rather than `Locale` so it never collides with
 /// `dart:ui`'s or `package:intl`'s.
 extension type const SupDeskLocale(String value) {
@@ -99,7 +102,52 @@ extension type const SupDeskLocale(String value) {
   /// Chinese.
   static const SupDeskLocale zh = SupDeskLocale('zh');
 
-  /// Every documented value.
+  /// Czech. Changelog entries only.
+  static const SupDeskLocale cs = SupDeskLocale('cs');
+
+  /// Danish. Changelog entries only.
+  static const SupDeskLocale da = SupDeskLocale('da');
+
+  /// Finnish. Changelog entries only.
+  static const SupDeskLocale fi = SupDeskLocale('fi');
+
+  /// Indonesian. Changelog entries only.
+  static const SupDeskLocale id = SupDeskLocale('id');
+
+  /// Korean. Changelog entries only.
+  static const SupDeskLocale ko = SupDeskLocale('ko');
+
+  /// Dutch. Changelog entries only.
+  static const SupDeskLocale nl = SupDeskLocale('nl');
+
+  /// Norwegian. Changelog entries only.
+  static const SupDeskLocale no = SupDeskLocale('no');
+
+  /// Polish. Changelog entries only.
+  static const SupDeskLocale pl = SupDeskLocale('pl');
+
+  /// Portuguese. Changelog entries only.
+  static const SupDeskLocale pt = SupDeskLocale('pt');
+
+  /// Swedish. Changelog entries only.
+  static const SupDeskLocale sv = SupDeskLocale('sv');
+
+  /// Thai. Changelog entries only.
+  static const SupDeskLocale th = SupDeskLocale('th');
+
+  /// Turkish. Changelog entries only.
+  static const SupDeskLocale tr = SupDeskLocale('tr');
+
+  /// Ukrainian. Changelog entries only.
+  static const SupDeskLocale uk = SupDeskLocale('uk');
+
+  /// Vietnamese. Changelog entries only.
+  static const SupDeskLocale vi = SupDeskLocale('vi');
+
+  /// Traditional Chinese. Changelog entries only.
+  static const SupDeskLocale zhTw = SupDeskLocale('zh-TW');
+
+  /// Every language accepted wherever a locale is.
   static const List<SupDeskLocale> values = [
     en,
     ar,
@@ -112,6 +160,26 @@ extension type const SupDeskLocale(String value) {
     ja,
     ru,
     zh,
+  ];
+
+  /// Every language a changelog entry can be written in.
+  static const List<SupDeskLocale> changelogValues = [
+    ...values,
+    cs,
+    da,
+    fi,
+    id,
+    ko,
+    nl,
+    no,
+    pl,
+    pt,
+    sv,
+    th,
+    tr,
+    uk,
+    vi,
+    zhTw,
   ];
 }
 
@@ -131,6 +199,10 @@ extension type const ChangelogStatus(String value) {
 }
 
 /// Whether a support conversation is still accepting replies.
+///
+/// A customer message reopens a [closed] thread; a [wontFix] thread stays
+/// closed. Setting [wontFix], or changing the status of a [wontFix] thread,
+/// needs a key with the `admin` scope.
 extension type const ThreadStatus(String value) {
   /// Accepting replies.
   static const ThreadStatus open = ThreadStatus('open');
@@ -138,8 +210,53 @@ extension type const ThreadStatus(String value) {
   /// Resolved.
   static const ThreadStatus closed = ThreadStatus('closed');
 
+  /// Closed for good, even if the customer writes again.
+  static const ThreadStatus wontFix = ThreadStatus('wont_fix');
+
   /// Every documented value.
-  static const List<ThreadStatus> values = [open, closed];
+  static const List<ThreadStatus> values = [open, closed, wontFix];
+}
+
+/// How urgent a support conversation is.
+extension type const ThreadPriority(String value) {
+  /// Can wait.
+  static const ThreadPriority low = ThreadPriority('low');
+
+  /// The default.
+  static const ThreadPriority normal = ThreadPriority('normal');
+
+  /// Ahead of the queue.
+  static const ThreadPriority high = ThreadPriority('high');
+
+  /// Needs attention now.
+  static const ThreadPriority urgent = ThreadPriority('urgent');
+
+  /// Every documented value.
+  static const List<ThreadPriority> values = [low, normal, high, urgent];
+}
+
+/// What to order a list of threads by.
+extension type const ThreadSort(String value) {
+  /// When the thread was opened. The default.
+  static const ThreadSort createdAt = ThreadSort('created_at');
+
+  /// When the thread last changed.
+  static const ThreadSort updatedAt = ThreadSort('updated_at');
+
+  /// Every documented value.
+  static const List<ThreadSort> values = [createdAt, updatedAt];
+}
+
+/// The direction a list is ordered in.
+extension type const SortOrder(String value) {
+  /// Oldest first.
+  static const SortOrder ascending = SortOrder('asc');
+
+  /// Newest first. The default.
+  static const SortOrder descending = SortOrder('desc');
+
+  /// Every documented value.
+  static const List<SortOrder> values = [ascending, descending];
 }
 
 /// Who wrote a message in a thread.
@@ -187,6 +304,24 @@ extension type const ArticleStatus(String value) {
   static const List<ArticleStatus> values = [draft, published, archived];
 }
 
+/// Lifecycle state of a beta program.
+///
+/// Implements [String], so it can be passed and compared wherever a program's
+/// plain-string `status` is used.
+extension type const BetaProgramStatus(String value) implements String {
+  /// Not open yet.
+  static const BetaProgramStatus draft = BetaProgramStatus('draft');
+
+  /// Running.
+  static const BetaProgramStatus active = BetaProgramStatus('active');
+
+  /// Finished.
+  static const BetaProgramStatus closed = BetaProgramStatus('closed');
+
+  /// Every documented value.
+  static const List<BetaProgramStatus> values = [draft, active, closed];
+}
+
 /// Whether a beta tester has accepted their invitation.
 extension type const BetaTesterStatus(String value) {
   /// Invited, not yet accepted.
@@ -195,6 +330,17 @@ extension type const BetaTesterStatus(String value) {
   /// Participating.
   static const BetaTesterStatus joined = BetaTesterStatus('joined');
 
+  /// Turned the invitation down.
+  static const BetaTesterStatus declined = BetaTesterStatus('declined');
+
+  /// Removed from the program.
+  static const BetaTesterStatus revoked = BetaTesterStatus('revoked');
+
   /// Every documented value.
-  static const List<BetaTesterStatus> values = [invited, joined];
+  static const List<BetaTesterStatus> values = [
+    invited,
+    joined,
+    declined,
+    revoked,
+  ];
 }

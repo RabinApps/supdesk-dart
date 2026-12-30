@@ -9,6 +9,8 @@ import 'resources/article_categories.dart';
 import 'resources/articles.dart';
 import 'resources/beta.dart';
 import 'resources/changelog.dart';
+import 'resources/customers.dart';
+import 'resources/events.dart';
 import 'resources/feedback.dart';
 import 'resources/messages.dart';
 import 'resources/submissions.dart';
@@ -83,7 +85,9 @@ class SupDesk {
         waitlist = Waitlist(http),
         beta = Beta(http),
         articles = Articles(http),
-        articleCategories = ArticleCategories(http);
+        articleCategories = ArticleCategories(http),
+        customers = Customers(http),
+        events = Events(http);
 
   /// Bug reports and feature requests.
   final Submissions submissions;
@@ -108,6 +112,12 @@ class SupDesk {
 
   /// Help center categories.
   final ArticleCategories articleCategories;
+
+  /// The people who contact you.
+  final Customers customers;
+
+  /// The project's change feed.
+  final Events events;
 
   /// The transport, exposed for advanced use and for calling routes this SDK
   /// does not model yet.

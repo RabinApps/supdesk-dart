@@ -82,11 +82,11 @@ void main() {
         containsAll(['ar', 'he', 'hi']),
       );
       expect(ChangelogStatus.values, hasLength(3));
-      expect(ThreadStatus.values, hasLength(2));
+      expect(ThreadStatus.values, hasLength(3));
       expect(MessageSender.endUser.value, 'end_user');
       expect(WaitlistStatus.values, hasLength(3));
       expect(ArticleStatus.values, hasLength(3));
-      expect(BetaTesterStatus.values, hasLength(2));
+      expect(BetaTesterStatus.values, hasLength(4));
     });
   });
 
@@ -100,6 +100,14 @@ void main() {
       'is_private': false,
       'moderation_status': 'published',
       'created_at': '2026-01-02T03:04:05.000Z',
+      'device_context': {
+        'source': 'api',
+        'os': 'iOS',
+        'osVersion': '18.2',
+        'model': null,
+        'browser': null,
+        'appVersion': '2.0',
+      },
     };
 
     test('round-trips', () {
@@ -163,6 +171,14 @@ void main() {
         'is_private': true,
         'moderation_status': 'spam',
         'created_at': '2026-01-02T03:04:05.000Z',
+        'device_context': {
+          'source': 'api',
+          'os': 'iOS',
+          'osVersion': '18.2',
+          'model': null,
+          'browser': null,
+          'appVersion': '2.0',
+        },
       };
 
       final feedback = Feedback.fromJson(json);
@@ -239,6 +255,7 @@ void main() {
       'body': 'On it.',
       'via': 'api',
       'created_at': '2026-01-02T03:04:05.000Z',
+      'agent_name': 'Triage bot',
     };
 
     const threadJson = {
@@ -247,6 +264,12 @@ void main() {
       'subject': 'Billing',
       'status': 'open',
       'created_at': '2026-01-02T03:04:05.000Z',
+      'updated_at': '2026-03-01T10:00:00.123456Z',
+      'moderation_status': 'published',
+      'priority': 'high',
+      'external_id': 'crm-42',
+      'claimed_by_key_id': 'key_1',
+      'claimed_at': '2026-02-01T00:00:00.000Z',
     };
 
     test('Message round-trips', () {
@@ -328,6 +351,64 @@ void main() {
 
       expect(empty, isNot(one));
     });
+  });
+
+  group('customers', () {
+    const json = {
+      'id': 'cus_1',
+      'email': 'ada@example.com',
+      'name': 'Ada',
+      'created_at': '2026-01-02T03:04:05.000Z',
+      'primary_customer_id': null,
+    };
+    const linked = {'id': 'cus_2', 'email': 'a@b.c', 'name': null};
+
+    test('Customer round-trips', () {
+      final customer = Customer.fromJson(json);
+
+      expect(customer.toJson(), json);
+      expect(Customer.fromJson(json), customer);
+      expect(customer.hashCode, Customer.fromJson(json).hashCode);
+      expect(customer.toString(), contains('cus_1'));
+    });
+
+    test('CustomerWithLinks carries the linked customers', () {
+      const full = {
+        ...json,
+        'linked_customers': [linked],
+      };
+      final customer = CustomerWithLinks.fromJson(full);
+
+      expect(customer.linkedCustomers.single.id, 'cus_2');
+      expect(customer.toJson(), full);
+      expect(CustomerWithLinks.fromJson(full), customer);
+      expect(customer.hashCode, CustomerWithLinks.fromJson(full).hashCode);
+      expect(Customer.fromJson(json), isNot(customer));
+    });
+  });
+
+  group('ThreadNote', () {
+    test('round-trips', () {
+      const json = {
+        'id': 'note_1',
+        'thread_id': 'th_1',
+        'body': 'Checked the logs.',
+        'agent_name': null,
+        'created_at': '2026-01-02T03:04:05.000Z',
+      };
+      final note = ThreadNote.fromJson(json);
+
+      expect(note.toJson(), json);
+      expect(ThreadNote.fromJson(json), note);
+      expect(note.hashCode, ThreadNote.fromJson(json).hashCode);
+      expect(note.toString(), contains('note_1'));
+    });
+  });
+
+  test('changelog locales extend the notification locales', () {
+    expect(SupDeskLocale.values, hasLength(11));
+    expect(SupDeskLocale.changelogValues, hasLength(26));
+    expect(SupDeskLocale.changelogValues.toSet(), hasLength(26));
   });
 
   group('WaitlistSignup', () {
